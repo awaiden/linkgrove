@@ -1,6 +1,6 @@
 import { createFileRoute, Outlet, useNavigate } from "@tanstack/react-router";
 import { useEffect } from "react";
-import { useSession } from "@/lib/auth-client";
+import { isAuthRedirectPaused, useSession } from "@/lib/auth-client";
 
 export const Route = createFileRoute("/_auth")({
   component: AuthLayout,
@@ -11,8 +11,8 @@ function AuthLayout() {
   const navigate = useNavigate();
 
   useEffect(() => {
-    if (!isPending && session) {
-      void navigate({ to: "/" });
+    if (!isPending && session && !isAuthRedirectPaused()) {
+      void navigate({ to: "/dashboard" });
     }
   }, [isPending, session, navigate]);
 

@@ -44,7 +44,7 @@ export const auth = betterAuth({
   },
   emailAndPassword: {
     enabled: true,
-    requireEmailVerification: true,
+    requireEmailVerification: false,
     async sendResetPassword({ user, url }) {
       if (process.env.NODE_ENV !== "production") {
         console.log(`[Auth] Reset password link for ${user.email}: ${url}`);
@@ -52,7 +52,7 @@ export const auth = betterAuth({
     },
   },
   emailVerification: {
-    sendOnSignUp: true,
+    sendOnSignUp: false,
     autoSignInAfterVerification: true,
     async sendVerificationEmail({ user, url }) {
       if (process.env.NODE_ENV !== "production") {

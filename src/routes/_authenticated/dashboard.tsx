@@ -1,318 +1,232 @@
-import { useMemo, useState } from "react";
-import { useForm } from "@tanstack/react-form";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { createFileRoute } from "@tanstack/react-router";
-import { flexRender, type SortingState } from "@tanstack/react-table";
-import {
-  getCoreRowModel,
-  getFilteredRowModel,
-  getSortedRowModel,
-  useLegacyTable,
-  type LegacyColumnDef,
-} from "@tanstack/react-table/legacy";
-import { ArrowUpDown, CheckCircle2, Circle, Trash2 } from "lucide-react";
+import { useEffect, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { BarChart3, Check, Copy, ExternalLink, Link2, Palette, Smartphone, X } from "lucide-react";
 import { toast } from "sonner";
-
+import { ProfilePreview } from "@/components/profile-preview";
+import { AnalyticsTab } from "@/components/studio/analytics-tab";
+import { AppearanceTab } from "@/components/studio/appearance-tab";
+import { ClaimProfileCard } from "@/components/studio/claim-profile-card";
+import { LinksTab } from "@/components/studio/links-tab";
+import type { ProfilePayload } from "@/components/studio/types";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
-import { useSession } from "@/lib/auth-client";
 import { api } from "@/lib/api";
-import { createTaskSchema } from "../../../shared/schemas";
+import { useSession } from "@/lib/auth-client";
+import { cn } from "@/lib/utils";
+import type { ButtonStyle, Socials, ThemeId } from "../../../shared/schemas";
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
   component: DashboardPage,
 });
 
-type Task = {
-  id: number;
-  title: string;
-  completed: boolean;
-  userId: string;
-  createdAt: string;
-};
+type StudioTab = "links" | "appearance" | "analytics";
 
 function DashboardPage() {
   const { data: session } = useSession();
-  const queryClient = useQueryClient();
-  const [sorting, setSorting] = useState<SortingState>([]);
-  const [globalFilter, setGlobalFilter] = useState("");
+  const [activeTab, setActiveTab] = useState<StudioTab>("links");
+  const [mobilePreviewOpen, setMobilePreviewOpen] = useState(false);
+  const [copied, setCopied] = useState(false);
 
-  const tasksQuery = useQuery({
-    queryKey: ["tasks"],
+  const profileQuery = useQuery({
+    queryKey: ["profile"],
     queryFn: async () => {
-      const res = await api.api.tasks.$get();
+      const res = await api.api.profile.$get();
       if (!res.ok) {
-        throw new Error("Failed to load tasks");
+        throw new Error("Failed to load profile");
       }
-      const data = await res.json();
-      return data.tasks as Task[];
+      return (await res.json()) as ProfilePayload;
     },
   });
 
-  const createTask = useMutation({
-    mutationFn: async (title: string) => {
-      const res = await api.api.tasks.$post({ json: { title } });
-      if (!res.ok) {
-        throw new Error("Failed to create task");
-      }
-      return res.json();
-    },
-    onSuccess: () => {
-      toast.success("Task created");
-      void queryClient.invalidateQueries({ queryKey: ["tasks"] });
-    },
-    onError: (err) => {
-      toast.error(err instanceof Error ? err.message : "Could not create task");
-    },
-  });
+  const savedProfile = profileQuery.data?.profile ?? null;
+  const links = profileQuery.data?.links ?? [];
 
-  const toggleTask = useMutation({
-    mutationFn: async ({ id, completed }: { id: number; completed: boolean }) => {
-      const res = await api.api.tasks[":id"].$patch({
-        param: { id: String(id) },
-        json: { completed },
-      });
-      if (!res.ok) {
-        throw new Error("Failed to update task");
-      }
-      return res.json();
-    },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ["tasks"] });
-    },
-    onError: () => toast.error("Failed to update task"),
-  });
+  const [draft, setDraft] = useState<{
+    username: string;
+    displayName: string;
+    bio: string;
+    avatarUrl: string | null;
+    theme: ThemeId;
+    buttonStyle: ButtonStyle;
+    socials: Socials;
+  } | null>(null);
 
-  const deleteTask = useMutation({
-    mutationFn: async (id: number) => {
-      const res = await api.api.tasks[":id"].$delete({
-        param: { id: String(id) },
-      });
-      if (!res.ok) {
-        throw new Error("Failed to delete task");
-      }
-      return res.json();
-    },
-    onSuccess: () => {
-      toast.success("Task deleted");
-      void queryClient.invalidateQueries({ queryKey: ["tasks"] });
-    },
-    onError: () => toast.error("Failed to delete task"),
-  });
+  useEffect(() => {
+    if (!savedProfile) {
+      setDraft(null);
+      return;
+    }
+    setDraft({
+      username: savedProfile.username,
+      displayName: savedProfile.displayName,
+      bio: savedProfile.bio,
+      avatarUrl: savedProfile.avatarUrl,
+      theme: savedProfile.theme,
+      buttonStyle: savedProfile.buttonStyle,
+      socials: savedProfile.socials ?? {},
+    });
+  }, [savedProfile]);
 
-  const form = useForm({
-    defaultValues: { title: "" },
-    validators: {
-      onSubmit: createTaskSchema,
-    },
-    onSubmit: async ({ value, formApi }) => {
-      await createTask.mutateAsync(value.title);
-      formApi.reset();
-    },
-  });
+  if (profileQuery.isLoading) {
+    return (
+      <div className="py-12 text-center text-sm text-muted-foreground">Loading your studio...</div>
+    );
+  }
 
-  const columns = useMemo<LegacyColumnDef<Task>[]>(
-    () => [
-      {
-        accessorKey: "completed",
-        header: "Status",
-        cell: ({ row }) => {
-          const task = row.original;
-          return (
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              aria-label={task.completed ? "Mark incomplete" : "Mark complete"}
-              onClick={() => toggleTask.mutate({ id: task.id, completed: !task.completed })}
-            >
-              {task.completed ? (
-                <CheckCircle2 className="size-4 text-primary" />
-              ) : (
-                <Circle className="size-4 text-muted-foreground" />
-              )}
-            </Button>
-          );
-        },
-      },
-      {
-        accessorKey: "title",
-        header: ({ column }) => (
-          <Button
-            variant="ghost"
-            size="sm"
-            className="-ml-2"
-            onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
-          >
-            Title
-            <ArrowUpDown className="ml-1.5 size-3.5" />
-          </Button>
-        ),
-        cell: ({ row }) => (
-          <span
-            className={
-              row.original.completed ? "text-muted-foreground line-through" : "font-medium"
-            }
-          >
-            {row.original.title}
-          </span>
-        ),
-      },
-      {
-        accessorKey: "createdAt",
-        header: "Created",
-        cell: ({ row }) => (
-          <span className="text-xs text-muted-foreground">
-            {new Date(row.original.createdAt).toLocaleDateString()}
-          </span>
-        ),
-      },
-      {
-        id: "actions",
-        header: "",
-        cell: ({ row }) => (
-          <div className="flex justify-end">
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              aria-label="Delete task"
-              onClick={() => deleteTask.mutate(row.original.id)}
-            >
-              <Trash2 className="size-4 text-destructive" />
-            </Button>
-          </div>
-        ),
-      },
-    ],
-    [toggleTask, deleteTask],
-  );
+  if (profileQuery.isError) {
+    return (
+      <div className="py-12 text-center">
+        <p className="text-sm text-destructive">Failed to load your Linkgrove studio.</p>
+        <Button
+          variant="outline"
+          size="sm"
+          className="mt-3"
+          onClick={() => void profileQuery.refetch()}
+        >
+          Retry
+        </Button>
+      </div>
+    );
+  }
 
-  const table = useLegacyTable({
-    data: tasksQuery.data ?? [],
-    columns,
-    state: { sorting, globalFilter },
-    onSortingChange: setSorting,
-    onGlobalFilterChange: setGlobalFilter,
-    getCoreRowModel: getCoreRowModel(),
-    getSortedRowModel: getSortedRowModel(),
-    getFilteredRowModel: getFilteredRowModel(),
-  });
+  if (!savedProfile || !draft) {
+    return <ClaimProfileCard defaultDisplayName={session?.user.name ?? ""} />;
+  }
+
+  const origin = typeof window !== "undefined" ? window.location.origin : "";
+  const liveUrl = `${origin}/${savedProfile.username}`;
+
+  function handleCopyUrl() {
+    void navigator.clipboard.writeText(liveUrl).then(() => {
+      setCopied(true);
+      toast.success("Public link copied to clipboard");
+      setTimeout(() => setCopied(false), 1800);
+    });
+  }
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight">Dashboard</h1>
-        <p className="text-sm text-muted-foreground">
-          Signed in as {session?.user.name} ({session?.user.email})
-        </p>
+      <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-border bg-card p-4 shadow-xs">
+        <div className="min-w-0">
+          <p className="text-xs font-medium text-muted-foreground">Your Linkgrove is live at</p>
+          <div className="flex items-center gap-2">
+            <Link
+              to="/$username"
+              params={{ username: savedProfile.username }}
+              className="truncate text-sm font-semibold text-foreground underline-offset-4 hover:underline sm:text-base"
+            >
+              {liveUrl}
+            </Link>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <Button type="button" variant="outline" size="sm" onClick={handleCopyUrl}>
+            {copied ? <Check className="size-3.5" /> : <Copy className="size-3.5" />}
+            {copied ? "Copied" : "Copy link"}
+          </Button>
+          <a href={`/${savedProfile.username}`} target="_blank" rel="noopener noreferrer">
+            <Button type="button" size="sm">
+              Open live page
+              <ExternalLink className="size-3.5" />
+            </Button>
+          </a>
+          <Button
+            type="button"
+            variant="secondary"
+            size="sm"
+            className="lg:hidden"
+            onClick={() => setMobilePreviewOpen(true)}
+          >
+            <Smartphone className="size-3.5" />
+            Preview
+          </Button>
+        </div>
       </div>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Tasks</CardTitle>
-          <CardDescription>
-            Protected CRUD powered by Hono + Zod + Drizzle + TanStack Query, Form &amp; Table.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              void form.handleSubmit();
-            }}
-            className="flex items-start gap-2"
-          >
-            <form.Field name="title">
-              {(field) => (
-                <div className="flex-1 space-y-1">
-                  <Input
-                    placeholder="Add a new task..."
-                    value={field.state.value}
-                    onBlur={field.handleBlur}
-                    onChange={(e) => field.handleChange(e.target.value)}
-                  />
-                  {field.state.meta.errors.length > 0 && (
-                    <p className="text-xs text-destructive">
-                      {field.state.meta.errors
-                        .map((err) =>
-                          typeof err === "string" ? err : (err?.message ?? "Invalid value"),
-                        )
-                        .join(", ")}
-                    </p>
+      <div className="grid items-start gap-8 lg:grid-cols-[1fr_360px]">
+        <div className="min-w-0 space-y-6">
+          <div className="inline-flex rounded-xl border border-border bg-muted/60 p-1">
+            {(
+              [
+                { id: "links", label: "Links", Icon: Link2 },
+                { id: "appearance", label: "Appearance", Icon: Palette },
+                { id: "analytics", label: "Analytics", Icon: BarChart3 },
+              ] as const
+            ).map(({ id, label, Icon }) => {
+              const isActive = activeTab === id;
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() => setActiveTab(id)}
+                  className={cn(
+                    "inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-sm font-medium transition-all",
+                    isActive
+                      ? "bg-background text-foreground shadow-xs"
+                      : "text-muted-foreground hover:text-foreground",
                   )}
-                </div>
-              )}
-            </form.Field>
-            <Button type="submit" disabled={createTask.isPending}>
-              {createTask.isPending ? "Adding..." : "Add Task"}
-            </Button>
-          </form>
-
-          <Input
-            placeholder="Filter tasks..."
-            value={globalFilter}
-            onChange={(e) => setGlobalFilter(e.target.value)}
-            className="max-w-xs"
-          />
-
-          <div className="rounded-md border">
-            <Table>
-              <TableHeader>
-                {table.getHeaderGroups().map((headerGroup) => (
-                  <TableRow key={headerGroup.id}>
-                    {headerGroup.headers.map((header) => (
-                      <TableHead key={header.id}>
-                        {header.isPlaceholder
-                          ? null
-                          : flexRender(header.column.columnDef.header, header.getContext())}
-                      </TableHead>
-                    ))}
-                  </TableRow>
-                ))}
-              </TableHeader>
-              <TableBody>
-                {tasksQuery.isLoading ? (
-                  <TableRow>
-                    <TableCell
-                      colSpan={columns.length}
-                      className="h-20 text-center text-muted-foreground"
-                    >
-                      Loading tasks...
-                    </TableCell>
-                  </TableRow>
-                ) : table.getRowModel().rows.length === 0 ? (
-                  <TableRow>
-                    <TableCell
-                      colSpan={columns.length}
-                      className="h-20 text-center text-muted-foreground"
-                    >
-                      No tasks yet. Add one above.
-                    </TableCell>
-                  </TableRow>
-                ) : (
-                  table.getRowModel().rows.map((row) => (
-                    <TableRow key={row.id}>
-                      {row.getVisibleCells().map((cell) => (
-                        <TableCell key={cell.id}>
-                          {flexRender(cell.column.columnDef.cell, cell.getContext())}
-                        </TableCell>
-                      ))}
-                    </TableRow>
-                  ))
-                )}
-              </TableBody>
-            </Table>
+                >
+                  <Icon className="size-3.5" />
+                  {label}
+                </button>
+              );
+            })}
           </div>
-        </CardContent>
-      </Card>
+
+          {activeTab === "links" && (
+            <LinksTab
+              links={links}
+              savedSocials={savedProfile.socials ?? {}}
+              onSocialsDraftChange={(socials) =>
+                setDraft((prev) => (prev ? { ...prev, socials } : prev))
+              }
+            />
+          )}
+
+          {activeTab === "appearance" && (
+            <AppearanceTab
+              profile={savedProfile}
+              draft={draft}
+              onDraftChange={(patch) => setDraft((prev) => (prev ? { ...prev, ...patch } : prev))}
+            />
+          )}
+
+          {activeTab === "analytics" && <AnalyticsTab />}
+        </div>
+
+        <aside className="sticky top-20 hidden justify-center lg:flex">
+          <div className="w-[340px] overflow-hidden rounded-[2.75rem] border-[8px] border-zinc-900 bg-zinc-900 shadow-2xl dark:border-zinc-700">
+            <div className="mx-auto my-2 h-1.5 w-16 rounded-full bg-zinc-700" />
+            <div className="h-[620px] overflow-y-auto rounded-[2.1rem]">
+              <ProfilePreview profile={draft} links={links} isPreview />
+            </div>
+          </div>
+        </aside>
+      </div>
+
+      {mobilePreviewOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs lg:hidden">
+          <div className="relative flex flex-col items-center gap-3">
+            <Button
+              type="button"
+              variant="secondary"
+              size="icon-sm"
+              aria-label="Close mobile preview"
+              onClick={() => setMobilePreviewOpen(false)}
+              className="self-end rounded-full"
+            >
+              <X className="size-4" />
+            </Button>
+            <div className="w-[320px] overflow-hidden rounded-[2.5rem] border-[8px] border-zinc-900 bg-zinc-900 shadow-2xl">
+              <div className="mx-auto my-2 h-1.5 w-16 rounded-full bg-zinc-700" />
+              <div className="h-[560px] overflow-y-auto rounded-[1.9rem]">
+                <ProfilePreview profile={draft} links={links} isPreview />
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

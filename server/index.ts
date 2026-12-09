@@ -2,7 +2,9 @@ import { Hono } from "hono";
 import { auth } from "./auth";
 import { errorHandler } from "./common/errors";
 import { rateLimit } from "./middleware/rate-limit";
-import { taskRoutes } from "./modules/tasks/tasks.routes";
+import { linkRoutes } from "./modules/links/links.routes";
+import { profileRoutes } from "./modules/profiles/profiles.routes";
+import { publicRoutes } from "./modules/public/public.routes";
 import { adminUserRoutes, userRoutes } from "./modules/users/users.routes";
 
 const api = new Hono()
@@ -11,12 +13,11 @@ const api = new Hono()
   .get("/health", (c) => {
     return c.json({ ok: true });
   })
-  .get("/hello", (c) => {
-    return c.json({ message: "Hello from Hono!" });
-  })
   .route("/me", userRoutes)
-  .route("/tasks", taskRoutes)
-  .route("/users", adminUserRoutes);
+  .route("/users", adminUserRoutes)
+  .route("/profile", profileRoutes)
+  .route("/links", linkRoutes)
+  .route("/public", publicRoutes);
 
 const app = new Hono()
   .onError(errorHandler)

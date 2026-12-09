@@ -17,9 +17,12 @@ RUN bun run build
 FROM base AS runner
 ENV NODE_ENV=production
 COPY --from=build /app/dist ./dist
+COPY --from=build /app/drizzle ./drizzle
+COPY --from=build /app/server ./server
+COPY --from=build /app/shared ./shared
 COPY --from=build /app/package.json ./package.json
 COPY --from=prod-deps /app/node_modules ./node_modules
 
 USER bun
 EXPOSE 3000
-CMD ["bun", "run", "dist/index.js"]
+CMD ["sh", "-c", "bun run server/db/bootstrap.ts && exec bun run dist/index.js"]

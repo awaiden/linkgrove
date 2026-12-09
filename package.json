@@ -1,7 +1,7 @@
 {
-  "name": "better-bhvr",
+  "name": "linkgrove",
   "private": true,
-  "description": "Full-stack TypeScript template with Bun, Hono, Vite+, React 19, TanStack, Drizzle ORM, Better Auth, and shadcn/ui",
+  "description": "Linkgrove — Full-stack Linktree MVP built on better-bhvr",
   "license": "MIT",
   "repository": {
     "type": "git",
@@ -18,6 +18,7 @@
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
     "db:push": "drizzle-kit push",
+    "db:seed": "bun run server/db/seed.ts",
     "db:studio": "drizzle-kit studio"
   },
   "dependencies": {
