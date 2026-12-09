@@ -184,7 +184,7 @@ export function ClaimProfileCard({ defaultDisplayName }: ClaimProfileCardProps) 
               />
             </div>
           </CardContent>
-          <CardFooter className="pt-4">
+          <CardFooter>
             <Button
               type="submit"
               className="w-full"

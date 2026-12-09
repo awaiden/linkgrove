@@ -4,14 +4,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowRight, Sparkles } from "lucide-react";
 import { ProfilePreview, type PreviewLinkItem } from "@/components/profile-preview";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { Card, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { api } from "@/lib/api";
 import { useSession } from "@/lib/auth-client";
 import { validateUsernameFormat } from "../../shared/schemas";
@@ -125,7 +118,6 @@ function PublicProfilePage() {
                 : "We couldn't find a Linkgrove page at this address."}
             </CardDescription>
           </CardHeader>
-          <CardContent />
           <CardFooter className="flex flex-col gap-2.5 sm:flex-row sm:justify-center">
             {validHandle.valid && (
               <Link to="/sign-up" search={{ username: validHandle.normalized }}>

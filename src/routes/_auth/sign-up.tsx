@@ -253,7 +253,7 @@ function SignUpPage() {
             />
           </div>
         </CardContent>
-        <CardFooter className="flex flex-col gap-3 pt-4">
+        <CardFooter className="flex flex-col gap-3">
           <Button
             type="submit"
             className="w-full"

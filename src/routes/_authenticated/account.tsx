@@ -125,7 +125,7 @@ function AccountPage() {
                 </span>
               </div>
             </CardContent>
-            <CardFooter className="pt-4">
+            <CardFooter>
               <Button type="submit" disabled={savingProfile}>
                 {savingProfile ? "Saving..." : "Save changes"}
               </Button>
@@ -173,7 +173,7 @@ function AccountPage() {
                 />
               </div>
             </CardContent>
-            <CardFooter className="pt-4">
+            <CardFooter>
               <Button type="submit" disabled={savingPassword}>
                 {savingPassword ? "Updating..." : "Update password"}
               </Button>
