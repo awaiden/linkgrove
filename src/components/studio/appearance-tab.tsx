@@ -229,14 +229,19 @@ export function AppearanceTab({ profile, draft, onDraftChange }: AppearanceTabPr
                 { onSuccess: () => toast.success("Avatar URL saved") },
               );
             }}
-            className="flex gap-2"
+            className="flex flex-col gap-2 sm:flex-row"
           >
             <Input
               placeholder="https://example.com/avatar.jpg"
               value={avatarUrlInput}
               onChange={(e) => setAvatarUrlInput(e.target.value)}
             />
-            <Button type="submit" variant="secondary" disabled={updateProfile.isPending}>
+            <Button
+              type="submit"
+              variant="secondary"
+              className="shrink-0"
+              disabled={updateProfile.isPending}
+            >
               Apply URL
             </Button>
           </form>
@@ -278,8 +283,8 @@ export function AppearanceTab({ profile, draft, onDraftChange }: AppearanceTabPr
             <div className="space-y-2">
               <Label htmlFor="studio-handle">Public handle</Label>
               <div className="flex items-center rounded-lg border border-input bg-transparent focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/50 dark:bg-input/30">
-                <span className="border-r border-border px-2.5 py-1.5 text-xs font-medium text-muted-foreground select-none">
-                  linkgrove /
+                <span className="shrink-0 border-r border-border px-2.5 py-1.5 text-xs font-medium whitespace-nowrap text-muted-foreground select-none">
+                  linkgrove/
                 </span>
                 <input
                   id="studio-handle"
@@ -291,7 +296,7 @@ export function AppearanceTab({ profile, draft, onDraftChange }: AppearanceTabPr
                   minLength={3}
                   maxLength={30}
                   required
-                  className="h-8 w-full min-w-0 bg-transparent px-2.5 py-1 text-sm outline-none"
+                  className="h-9 w-full min-w-0 bg-transparent px-2.5 py-1 text-base outline-none md:text-sm"
                 />
               </div>
               {handleStatus.status === "checking" && (

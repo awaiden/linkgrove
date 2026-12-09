@@ -381,71 +381,88 @@ export function LinksTab({ links, savedSocials, onSocialsDraftChange }: LinksTab
                       </div>
                     </form>
                   ) : (
-                    <div className="flex items-center gap-3">
-                      <div
-                        className="flex cursor-grab items-center text-muted-foreground active:cursor-grabbing"
-                        title="Drag to reorder"
-                      >
-                        <GripVertical className="size-4" />
-                      </div>
-
-                      <div className="min-w-0 flex-1">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <p className="truncate text-sm font-semibold">{link.title}</p>
-                          <Badge variant="outline" className="gap-1 text-[11px]">
-                            <MousePointerClick className="size-3" />
-                            {link.clickCount} {link.clickCount === 1 ? "click" : "clicks"}
-                          </Badge>
+                    <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+                      <div className="flex min-w-0 flex-1 items-start gap-2.5 sm:items-center">
+                        <div
+                          className="mt-0.5 flex shrink-0 cursor-grab items-center text-muted-foreground active:cursor-grabbing sm:mt-0"
+                          title="Drag to reorder"
+                        >
+                          <GripVertical className="size-4" />
                         </div>
-                        <p className="truncate text-xs text-muted-foreground">{link.url}</p>
+
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center gap-2">
+                            <p className="truncate text-sm font-semibold">{link.title}</p>
+                            <Badge
+                              variant="outline"
+                              className="hidden shrink-0 gap-1 whitespace-nowrap text-[11px] sm:inline-flex"
+                            >
+                              <MousePointerClick className="size-3" />
+                              {link.clickCount} {link.clickCount === 1 ? "click" : "clicks"}
+                            </Badge>
+                          </div>
+                          <p className="mt-0.5 truncate text-xs text-muted-foreground">
+                            {link.url}
+                          </p>
+                        </div>
                       </div>
 
-                      <div className="flex items-center gap-1.5">
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="icon-xs"
-                          aria-label="Move link up"
-                          disabled={index === 0 || reorderLinks.isPending}
-                          onClick={() => applyMove(index, index - 1)}
+                      <div className="flex items-center justify-between gap-2 border-t border-border/60 pt-2.5 sm:justify-end sm:border-t-0 sm:pt-0">
+                        <Badge
+                          variant="outline"
+                          className="shrink-0 gap-1 whitespace-nowrap text-[11px] sm:hidden"
                         >
-                          <ArrowUp className="size-3.5" />
-                        </Button>
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="icon-xs"
-                          aria-label="Move link down"
-                          disabled={index === links.length - 1 || reorderLinks.isPending}
-                          onClick={() => applyMove(index, index + 1)}
-                        >
-                          <ArrowDown className="size-3.5" />
-                        </Button>
-                        <Switch
-                          checked={link.isActive}
-                          aria-label={`Toggle ${link.title}`}
-                          onCheckedChange={(checked) =>
-                            updateLink.mutate({ id: link.id, isActive: checked })
-                          }
-                        />
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="icon-sm"
-                          aria-label={`Edit ${link.title}`}
-                          onClick={() => startEdit(link)}
-                        >
-                          <Pencil className="size-3.5" />
-                        </Button>
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="icon-sm"
-                          aria-label={`Delete ${link.title}`}
-                          onClick={() => deleteLink.mutate(link.id)}
-                        >
-                          <Trash2 className="size-3.5 text-destructive" />
-                        </Button>
+                          <MousePointerClick className="size-3" />
+                          {link.clickCount} {link.clickCount === 1 ? "click" : "clicks"}
+                        </Badge>
+
+                        <div className="flex items-center gap-1">
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon-sm"
+                            aria-label="Move link up"
+                            disabled={index === 0 || reorderLinks.isPending}
+                            onClick={() => applyMove(index, index - 1)}
+                          >
+                            <ArrowUp className="size-3.5" />
+                          </Button>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon-sm"
+                            aria-label="Move link down"
+                            disabled={index === links.length - 1 || reorderLinks.isPending}
+                            onClick={() => applyMove(index, index + 1)}
+                          >
+                            <ArrowDown className="size-3.5" />
+                          </Button>
+                          <Switch
+                            checked={link.isActive}
+                            aria-label={`Toggle ${link.title}`}
+                            onCheckedChange={(checked) =>
+                              updateLink.mutate({ id: link.id, isActive: checked })
+                            }
+                          />
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon-sm"
+                            aria-label={`Edit ${link.title}`}
+                            onClick={() => startEdit(link)}
+                          >
+                            <Pencil className="size-3.5" />
+                          </Button>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon-sm"
+                            aria-label={`Delete ${link.title}`}
+                            onClick={() => deleteLink.mutate(link.id)}
+                          >
+                            <Trash2 className="size-3.5 text-destructive" />
+                          </Button>
+                        </div>
                       </div>
                     </div>
                   )}

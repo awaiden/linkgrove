@@ -107,20 +107,18 @@ function DashboardPage() {
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-border bg-card p-4 shadow-xs">
-        <div className="min-w-0">
+        <div className="w-full min-w-0 sm:w-auto sm:flex-1">
           <p className="text-xs font-medium text-muted-foreground">Your Linkgrove is live at</p>
-          <div className="flex items-center gap-2">
-            <Link
-              to="/$username"
-              params={{ username: savedProfile.username }}
-              className="truncate text-sm font-semibold text-foreground underline-offset-4 hover:underline sm:text-base"
-            >
-              {liveUrl}
-            </Link>
-          </div>
+          <Link
+            to="/$username"
+            params={{ username: savedProfile.username }}
+            className="block truncate text-sm font-semibold text-foreground underline-offset-4 hover:underline sm:text-base"
+          >
+            {liveUrl}
+          </Link>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
           <Button type="button" variant="outline" size="sm" onClick={handleCopyUrl}>
             {copied ? <Check className="size-3.5" /> : <Copy className="size-3.5" />}
             {copied ? "Copied" : "Copy link"}
@@ -146,7 +144,7 @@ function DashboardPage() {
 
       <div className="grid items-start gap-8 lg:grid-cols-[1fr_360px]">
         <div className="min-w-0 space-y-6">
-          <div className="inline-flex rounded-xl border border-border bg-muted/60 p-1">
+          <div className="grid w-full grid-cols-3 rounded-xl border border-border bg-muted/60 p-1 sm:inline-flex sm:w-auto">
             {(
               [
                 { id: "links", label: "Links", Icon: Link2 },
@@ -161,7 +159,7 @@ function DashboardPage() {
                   type="button"
                   onClick={() => setActiveTab(id)}
                   className={cn(
-                    "inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-sm font-medium transition-all",
+                    "inline-flex items-center justify-center gap-1.5 rounded-lg px-2 py-2 text-xs font-medium transition-all sm:px-3.5 sm:py-1.5 sm:text-sm",
                     isActive
                       ? "bg-background text-foreground shadow-xs"
                       : "text-muted-foreground hover:text-foreground",
@@ -207,7 +205,7 @@ function DashboardPage() {
 
       {mobilePreviewOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs lg:hidden">
-          <div className="relative flex flex-col items-center gap-3">
+          <div className="relative flex w-full max-w-[320px] flex-col items-center gap-2.5">
             <Button
               type="button"
               variant="secondary"
@@ -218,9 +216,9 @@ function DashboardPage() {
             >
               <X className="size-4" />
             </Button>
-            <div className="w-[320px] overflow-hidden rounded-[2.5rem] border-[8px] border-zinc-900 bg-zinc-900 shadow-2xl">
+            <div className="w-full overflow-hidden rounded-[2.5rem] border-[8px] border-zinc-900 bg-zinc-900 shadow-2xl">
               <div className="mx-auto my-2 h-1.5 w-16 rounded-full bg-zinc-700" />
-              <div className="h-[560px] overflow-y-auto rounded-[1.9rem]">
+              <div className="h-[min(560px,calc(100dvh-6.5rem))] overflow-y-auto rounded-[1.9rem]">
                 <ProfilePreview profile={draft} links={links} isPreview />
               </div>
             </div>

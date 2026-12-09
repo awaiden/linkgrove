@@ -156,7 +156,7 @@ function HomePage() {
           <form onSubmit={handleClaimSubmit} className="max-w-lg space-y-2.5">
             <div className="flex flex-col gap-2.5 sm:flex-row">
               <div className="flex flex-1 items-center rounded-xl border border-input bg-card px-3 shadow-xs focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/40">
-                <span className="pr-1 text-sm font-medium text-muted-foreground select-none">
+                <span className="shrink-0 pr-1 text-sm font-medium whitespace-nowrap text-muted-foreground select-none">
                   linkgrove/
                 </span>
                 <input
@@ -167,7 +167,7 @@ function HomePage() {
                   onChange={(e) => setHandleInput(e.target.value.toLowerCase().replace(/\s+/g, ""))}
                   autoCapitalize="none"
                   autoCorrect="off"
-                  className="h-11 w-full min-w-0 bg-transparent text-sm font-medium outline-none placeholder:text-muted-foreground"
+                  className="h-11 w-full min-w-0 bg-transparent text-base font-medium outline-none placeholder:text-muted-foreground sm:text-sm"
                 />
               </div>
               <Button
@@ -221,7 +221,7 @@ function HomePage() {
         </div>
 
         <div className="flex justify-center lg:justify-end">
-          <div className="relative w-[310px] overflow-hidden rounded-[2.5rem] border-[8px] border-zinc-900 bg-zinc-900 shadow-2xl dark:border-zinc-700">
+          <div className="relative w-full max-w-[310px] overflow-hidden rounded-[2.5rem] border-[8px] border-zinc-900 bg-zinc-900 shadow-2xl dark:border-zinc-700">
             <div className="mx-auto my-2 h-1.5 w-16 rounded-full bg-zinc-700" />
             <div className="h-[520px] overflow-y-auto rounded-[1.85rem]">
               <ProfilePreview profile={showcaseProfile} links={showcaseLinks} isPreview />

@@ -109,7 +109,11 @@ export function ProfilePreview({
       className={cn(
         "relative flex flex-col items-center justify-between transition-colors duration-300",
         theme.pageBg,
-        isPreview ? "min-h-full px-4 py-8" : "min-h-screen px-4 py-12 sm:py-16",
+        isPreview
+          ? "min-h-full px-4 py-8"
+          : isOwner
+            ? "min-h-screen px-4 pt-16 pb-12 sm:py-16"
+            : "min-h-screen px-4 py-12 sm:py-16",
       )}
     >
       {!isPreview && isOwner && (
@@ -228,7 +232,7 @@ export function ProfilePreview({
                   theme.linkButton,
                 )}
               >
-                <span className="truncate">{link.title}</span>
+                <span className="line-clamp-2 break-words leading-snug">{link.title}</span>
                 <ArrowUpRight className="absolute right-4 size-4 opacity-40 transition-all group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:opacity-90" />
               </a>
             ))

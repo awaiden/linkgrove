@@ -178,8 +178,8 @@ function SignUpPage() {
           <div className="space-y-2">
             <Label htmlFor="username">Public handle</Label>
             <div className="flex items-center rounded-lg border border-input bg-transparent focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/50 dark:bg-input/30">
-              <span className="border-r border-border px-2.5 py-1.5 text-xs font-medium text-muted-foreground select-none">
-                linkgrove /
+              <span className="shrink-0 border-r border-border px-2.5 py-1.5 text-xs font-medium whitespace-nowrap text-muted-foreground select-none">
+                linkgrove/
               </span>
               <input
                 id="username"
@@ -192,7 +192,7 @@ function SignUpPage() {
                 maxLength={30}
                 autoCapitalize="none"
                 autoCorrect="off"
-                className="h-8 w-full min-w-0 bg-transparent px-2.5 py-1 text-sm outline-none placeholder:text-muted-foreground"
+                className="h-9 w-full min-w-0 bg-transparent px-2.5 py-1 text-base outline-none placeholder:text-muted-foreground md:text-sm"
               />
             </div>
             {availability.status === "checking" && (

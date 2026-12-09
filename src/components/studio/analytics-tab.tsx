@@ -56,7 +56,7 @@ export function AnalyticsTab() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
+      <div className="flex items-start justify-between gap-3">
         <div>
           <h2 className="text-lg font-semibold">Performance overview</h2>
           <p className="text-xs text-muted-foreground">
@@ -67,6 +67,7 @@ export function AnalyticsTab() {
           type="button"
           variant="outline"
           size="sm"
+          className="shrink-0"
           disabled={analyticsQuery.isFetching}
           onClick={() => void analyticsQuery.refetch()}
         >
@@ -142,7 +143,7 @@ export function AnalyticsTab() {
           </div>
         </CardHeader>
         <CardContent>
-          <div className="grid h-48 grid-cols-7 items-end gap-2 pt-4">
+          <div className="grid h-48 grid-cols-7 items-end gap-1 pt-4 sm:gap-2">
             {data.daily.map((day) => {
               const viewsHeight = Math.round((day.views / maxDailyValue) * 100);
               const clicksHeight = Math.round((day.clicks / maxDailyValue) * 100);
@@ -152,20 +153,22 @@ export function AnalyticsTab() {
                     <div
                       title={`${day.date}: ${day.views} views`}
                       style={{ height: `${Math.max(day.views > 0 ? 8 : 2, viewsHeight)}%` }}
-                      className="w-3 rounded-t-sm bg-primary/35 transition-all sm:w-4"
+                      className="w-2.5 rounded-t-sm bg-primary/35 transition-all sm:w-4"
                     />
                     <div
                       title={`${day.date}: ${day.clicks} clicks`}
                       style={{ height: `${Math.max(day.clicks > 0 ? 8 : 2, clicksHeight)}%` }}
-                      className="w-3 rounded-t-sm bg-primary transition-all sm:w-4"
+                      className="w-2.5 rounded-t-sm bg-primary transition-all sm:w-4"
                     />
                   </div>
                   <div className="text-center">
                     <p className="text-[11px] font-medium text-muted-foreground">
                       {formatShortDate(day.date)}
                     </p>
-                    <p className="text-[10px] text-muted-foreground/80">
-                      {day.views}v / {day.clicks}c
+                    <p className="text-[10px] leading-tight text-muted-foreground/80 tabular-nums">
+                      <span>{day.views}v</span>
+                      <span className="hidden sm:inline"> / </span>
+                      <span className="block sm:inline">{day.clicks}c</span>
                     </p>
                   </div>
                 </div>
