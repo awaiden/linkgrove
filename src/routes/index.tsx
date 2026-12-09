@@ -236,10 +236,10 @@ function HomePage() {
             <div className="mb-1 inline-flex size-9 items-center justify-center rounded-lg bg-primary/10 text-primary">
               <Palette className="size-4" />
             </div>
-            <CardTitle>6 Curated Themes</CardTitle>
+            <CardTitle>12 Themes + Custom Creator</CardTitle>
             <CardDescription>
-              Switch between Minimal, Midnight, Emerald, Sunset, Ocean, and Brutalist presets with
-              rounded, pill, or sharp buttons.
+              Pick from 12 curated presets—like Emerald, Lavender, Cyberpunk, Matcha, Espresso, and
+              Nordic—or craft your own gradients, colors, typography, and card styles.
             </CardDescription>
           </CardHeader>
           <CardContent className="text-xs text-muted-foreground">

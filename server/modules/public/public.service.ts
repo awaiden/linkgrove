@@ -62,6 +62,7 @@ export const publicService = {
         bio: profile.bio,
         avatarUrl: profile.avatarUrl,
         theme: profile.theme,
+        customTheme: profile.customTheme ?? null,
         buttonStyle: profile.buttonStyle,
         socials: profile.socials ?? {},
       },

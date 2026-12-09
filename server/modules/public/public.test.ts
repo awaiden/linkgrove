@@ -65,6 +65,18 @@ describe("publicService", () => {
   });
 
   it("getPublicProfile returns sanitized profile and active links", async () => {
+    const customTheme = {
+      bgType: "solid" as const,
+      bgColor: "#111827",
+      bgColorSecondary: "#1f2937",
+      bgDirection: "to bottom" as const,
+      textColor: "#f9fafb",
+      cardBgColor: "#1f2937",
+      cardTextColor: "#f9fafb",
+      cardBorderColor: "#38bdf8",
+      cardVariant: "outline" as const,
+      fontFamily: "mono" as const,
+    };
     const profileRow = {
       id: 1,
       userId: "u1",
@@ -72,7 +84,8 @@ describe("publicService", () => {
       displayName: "Demo",
       bio: "Hello",
       avatarUrl: null,
-      theme: "emerald",
+      theme: "custom",
+      customTheme,
       buttonStyle: "pill",
       socials: { github: "https://github.com" },
       viewCount: 100,
@@ -91,6 +104,7 @@ describe("publicService", () => {
 
     const result = await publicService.getPublicProfile("DEMO");
     expect(result.profile.username).toBe("demo");
+    expect(result.profile.customTheme).toEqual(customTheme);
     expect("viewCount" in result.profile).toBe(false);
     expect(result.links).toEqual(linkRows);
   });

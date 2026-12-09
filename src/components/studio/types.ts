@@ -1,4 +1,4 @@
-import type { ButtonStyle, Socials, ThemeId } from "../../../shared/schemas";
+import type { ButtonStyle, CustomTheme, Socials, ThemeId } from "../../../shared/schemas";
 
 export interface CreatorProfile {
   id: number;
@@ -8,6 +8,7 @@ export interface CreatorProfile {
   bio: string;
   avatarUrl: string | null;
   theme: ThemeId;
+  customTheme: CustomTheme | null;
   buttonStyle: ButtonStyle;
   socials: Socials;
   viewCount: number;

@@ -57,16 +57,82 @@ export const RESERVED_USERNAMES = new Set<string>([
   "verify",
 ]);
 
-export const THEME_IDS = [
+export const PRESET_THEME_IDS = [
   "minimal",
   "midnight",
   "emerald",
   "sunset",
   "ocean",
   "brutalist",
+  "lavender",
+  "cyberpunk",
+  "matcha",
+  "espresso",
+  "nordic",
+  "monochrome",
 ] as const;
 
+export type PresetThemeId = (typeof PRESET_THEME_IDS)[number];
+
+export const THEME_IDS = [...PRESET_THEME_IDS, "custom"] as const;
+
 export type ThemeId = (typeof THEME_IDS)[number];
+
+export const CUSTOM_BG_TYPES = ["solid", "gradient"] as const;
+
+export type CustomBgType = (typeof CUSTOM_BG_TYPES)[number];
+
+export const CUSTOM_BG_DIRECTIONS = [
+  "to bottom right",
+  "to bottom",
+  "to right",
+  "to top right",
+] as const;
+
+export type CustomBgDirection = (typeof CUSTOM_BG_DIRECTIONS)[number];
+
+export const CUSTOM_CARD_VARIANTS = ["solid", "outline", "glass", "hard-shadow"] as const;
+
+export type CustomCardVariant = (typeof CUSTOM_CARD_VARIANTS)[number];
+
+export const CUSTOM_FONT_FAMILIES = ["sans", "serif", "mono"] as const;
+
+export type CustomFontFamily = (typeof CUSTOM_FONT_FAMILIES)[number];
+
+export const HEX_COLOR_REGEX = /^#[0-9a-fA-F]{6}$/;
+
+export const hexColorSchema = z
+  .string()
+  .trim()
+  .regex(HEX_COLOR_REGEX, "Must be a valid 6-digit hex color like #10b981");
+
+export const customThemeSchema = z.object({
+  bgType: z.enum(CUSTOM_BG_TYPES),
+  bgColor: hexColorSchema,
+  bgColorSecondary: hexColorSchema,
+  bgDirection: z.enum(CUSTOM_BG_DIRECTIONS),
+  textColor: hexColorSchema,
+  cardBgColor: hexColorSchema,
+  cardTextColor: hexColorSchema,
+  cardBorderColor: hexColorSchema,
+  cardVariant: z.enum(CUSTOM_CARD_VARIANTS),
+  fontFamily: z.enum(CUSTOM_FONT_FAMILIES),
+});
+
+export type CustomTheme = z.infer<typeof customThemeSchema>;
+
+export const DEFAULT_CUSTOM_THEME: CustomTheme = {
+  bgType: "gradient",
+  bgColor: "#0f172a",
+  bgColorSecondary: "#312e81",
+  bgDirection: "to bottom right",
+  textColor: "#f8fafc",
+  cardBgColor: "#1e293b",
+  cardTextColor: "#f8fafc",
+  cardBorderColor: "#6366f1",
+  cardVariant: "glass",
+  fontFamily: "sans",
+};
 
 export const BUTTON_STYLES = ["rounded", "pill", "sharp"] as const;
 
@@ -230,6 +296,7 @@ export const updateProfileSchema = z
     bio: z.string().trim().max(160, "Max 160 characters").optional(),
     avatarUrl: avatarUrlSchema.optional(),
     theme: z.enum(THEME_IDS).optional(),
+    customTheme: customThemeSchema.nullable().optional(),
     buttonStyle: z.enum(BUTTON_STYLES).optional(),
     socials: socialsSchema.optional(),
   })
@@ -240,6 +307,7 @@ export const updateProfileSchema = z
       data.bio !== undefined ||
       data.avatarUrl !== undefined ||
       data.theme !== undefined ||
+      data.customTheme !== undefined ||
       data.buttonStyle !== undefined ||
       data.socials !== undefined,
     { message: "At least one profile field must be provided" },

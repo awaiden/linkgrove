@@ -1,7 +1,11 @@
 import { describe, expect, it } from "vite-plus/test";
 import {
+  DEFAULT_CUSTOM_THEME,
+  PRESET_THEME_IDS,
+  THEME_IDS,
   avatarUrlSchema,
   createLinkSchema,
+  customThemeSchema,
   httpUrlSchema,
   normalizeUrlInput,
   reorderLinksSchema,
@@ -86,5 +90,47 @@ describe("link, reorder, and profile schemas", () => {
       email: "hi@example.com",
     });
     expect(updateProfileSchema.safeParse({}).success).toBe(false);
+  });
+
+  it("exposes 12 curated presets plus custom theme and validates customTheme hex colors", () => {
+    expect(PRESET_THEME_IDS).toHaveLength(12);
+    expect(THEME_IDS).toHaveLength(13);
+    expect(THEME_IDS).toContain("custom");
+
+    expect(customThemeSchema.safeParse(DEFAULT_CUSTOM_THEME).success).toBe(true);
+    expect(
+      customThemeSchema.safeParse({
+        ...DEFAULT_CUSTOM_THEME,
+        bgColor: "#123",
+      }).success,
+    ).toBe(false);
+    expect(
+      customThemeSchema.safeParse({
+        ...DEFAULT_CUSTOM_THEME,
+        textColor: "javascript:alert(1)",
+      }).success,
+    ).toBe(false);
+
+    expect(
+      updateProfileSchema.safeParse({
+        theme: "lavender",
+      }).success,
+    ).toBe(true);
+
+    expect(
+      updateProfileSchema.safeParse({
+        theme: "custom",
+        customTheme: DEFAULT_CUSTOM_THEME,
+      }).success,
+    ).toBe(true);
+
+    expect(
+      updateProfileSchema.safeParse({
+        customTheme: {
+          ...DEFAULT_CUSTOM_THEME,
+          cardBorderColor: "not-a-hex",
+        },
+      }).success,
+    ).toBe(false);
   });
 });

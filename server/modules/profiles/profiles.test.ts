@@ -1,5 +1,6 @@
 import { Hono } from "hono";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { DEFAULT_CUSTOM_THEME } from "../../../shared/schemas";
 import { BadRequestError, errorHandler, NotFoundError } from "../../common/errors";
 
 const mockDb = vi.hoisted(() => ({
@@ -22,6 +23,7 @@ vi.mock("../../db", () => ({
     bio: "profiles.bio",
     avatarUrl: "profiles.avatar_url",
     theme: "profiles.theme",
+    customTheme: "profiles.custom_theme",
     buttonStyle: "profiles.button_style",
     socials: "profiles.socials",
     viewCount: "profiles.view_count",
@@ -87,6 +89,7 @@ describe("profilesService", () => {
       bio: "",
       avatarUrl: null,
       theme: "minimal",
+      customTheme: null,
       buttonStyle: "rounded",
       socials: {},
       viewCount: 0,
@@ -124,6 +127,7 @@ describe("profilesService", () => {
       bio: "",
       avatarUrl: null,
       theme: "minimal",
+      customTheme: null,
       buttonStyle: "rounded",
       socials: {},
       viewCount: 20,
@@ -169,6 +173,51 @@ describe("profilesService", () => {
     expect(analytics.daily).toHaveLength(7);
     expect(analytics.linkStats).toHaveLength(1);
   });
+
+  it("update persists custom theme configuration", async () => {
+    const existing = {
+      id: 1,
+      userId: "u1",
+      username: "alex",
+      displayName: "Alex",
+      bio: "",
+      avatarUrl: null,
+      theme: "minimal",
+      customTheme: null,
+      buttonStyle: "rounded",
+      socials: {},
+      viewCount: 0,
+      createdAt: now,
+      updatedAt: now,
+    };
+    const updatedRow = {
+      ...existing,
+      theme: "custom",
+      customTheme: DEFAULT_CUSTOM_THEME,
+    };
+
+    mockDb.select.mockReturnValueOnce({
+      from: vi.fn().mockReturnValue({ where: vi.fn().mockResolvedValue([existing]) }),
+    });
+    const returning = vi.fn().mockResolvedValue([updatedRow]);
+    const where = vi.fn().mockReturnValue({ returning });
+    const set = vi.fn().mockReturnValue({ where });
+    mockDb.update.mockReturnValue({ set });
+
+    const result = await profilesService.update("u1", {
+      theme: "custom",
+      customTheme: DEFAULT_CUSTOM_THEME,
+    });
+
+    expect(set).toHaveBeenCalledWith(
+      expect.objectContaining({
+        theme: "custom",
+        customTheme: DEFAULT_CUSTOM_THEME,
+      }),
+    );
+    expect(result.theme).toBe("custom");
+    expect(result.customTheme).toEqual(DEFAULT_CUSTOM_THEME);
+  });
 });
 
 describe("profileRoutes", () => {
@@ -200,6 +249,7 @@ describe("profileRoutes", () => {
       bio: "",
       avatarUrl: null,
       theme: "minimal",
+      customTheme: null,
       buttonStyle: "rounded",
       socials: {},
       viewCount: 0,

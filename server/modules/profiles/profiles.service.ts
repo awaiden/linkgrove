@@ -97,6 +97,7 @@ export const profilesService = {
     if (input.bio !== undefined) updates.bio = input.bio;
     if (input.avatarUrl !== undefined) updates.avatarUrl = input.avatarUrl;
     if (input.theme !== undefined) updates.theme = input.theme;
+    if (input.customTheme !== undefined) updates.customTheme = input.customTheme;
     if (input.buttonStyle !== undefined) updates.buttonStyle = input.buttonStyle;
     if (input.socials !== undefined) updates.socials = input.socials;
 

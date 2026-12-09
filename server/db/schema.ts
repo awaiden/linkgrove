@@ -8,7 +8,7 @@ import {
   text,
   timestamp,
 } from "drizzle-orm/pg-core";
-import type { ButtonStyle, Socials, ThemeId } from "../../shared/schemas";
+import type { ButtonStyle, CustomTheme, Socials, ThemeId } from "../../shared/schemas";
 import { user } from "./auth-schema";
 
 export * from "./auth-schema";
@@ -24,6 +24,7 @@ export const profiles = pgTable("profiles", {
   bio: text("bio").default("").notNull(),
   avatarUrl: text("avatar_url"),
   theme: text("theme").$type<ThemeId>().default("minimal").notNull(),
+  customTheme: jsonb("custom_theme").$type<CustomTheme | null>().default(null),
   buttonStyle: text("button_style").$type<ButtonStyle>().default("rounded").notNull(),
   socials: jsonb("socials").$type<Socials>().default({}).notNull(),
   viewCount: integer("view_count").default(0).notNull(),

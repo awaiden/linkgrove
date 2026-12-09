@@ -23,6 +23,7 @@ vi.mock("./db", () => ({
     bio: "profiles.bio",
     avatarUrl: "profiles.avatar_url",
     theme: "profiles.theme",
+    customTheme: "profiles.custom_theme",
     buttonStyle: "profiles.button_style",
     socials: "profiles.socials",
     viewCount: "profiles.view_count",

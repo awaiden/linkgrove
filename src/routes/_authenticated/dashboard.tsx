@@ -13,7 +13,13 @@ import { Button } from "@/components/ui/button";
 import { api } from "@/lib/api";
 import { useSession } from "@/lib/auth-client";
 import { cn } from "@/lib/utils";
-import type { ButtonStyle, Socials, ThemeId } from "../../../shared/schemas";
+import {
+  DEFAULT_CUSTOM_THEME,
+  type ButtonStyle,
+  type CustomTheme,
+  type Socials,
+  type ThemeId,
+} from "../../../shared/schemas";
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
   component: DashboardPage,
@@ -47,6 +53,7 @@ function DashboardPage() {
     bio: string;
     avatarUrl: string | null;
     theme: ThemeId;
+    customTheme: CustomTheme;
     buttonStyle: ButtonStyle;
     socials: Socials;
   } | null>(null);
@@ -62,6 +69,7 @@ function DashboardPage() {
       bio: savedProfile.bio,
       avatarUrl: savedProfile.avatarUrl,
       theme: savedProfile.theme,
+      customTheme: savedProfile.customTheme ?? DEFAULT_CUSTOM_THEME,
       buttonStyle: savedProfile.buttonStyle,
       socials: savedProfile.socials ?? {},
     });

@@ -6,11 +6,13 @@ import {
   SOCIAL_PLATFORM_META,
   THEME_PRESETS,
   formatSocialHref,
+  resolveCustomThemeStyles,
 } from "@/lib/themes";
 import { cn } from "@/lib/utils";
 import {
   SOCIAL_PLATFORMS,
   type ButtonStyle,
+  type CustomTheme,
   type SocialPlatform,
   type Socials,
   type ThemeId,
@@ -23,6 +25,7 @@ export interface PreviewProfileData {
   bio: string;
   avatarUrl?: string | null;
   theme: ThemeId;
+  customTheme?: CustomTheme | null;
   buttonStyle: ButtonStyle;
   socials?: Socials | null;
 }
@@ -95,7 +98,19 @@ export function ProfilePreview({
   isOwner = false,
   onLinkClick,
 }: ProfilePreviewProps) {
-  const theme = THEME_PRESETS[profile.theme] ?? THEME_PRESETS.minimal;
+  const isCustomTheme = profile.theme === "custom";
+  const theme =
+    profile.theme === "custom"
+      ? undefined
+      : (THEME_PRESETS[profile.theme] ?? THEME_PRESETS.minimal);
+  const customStyles = isCustomTheme ? resolveCustomThemeStyles(profile.customTheme) : undefined;
+  const isLightPreset =
+    profile.theme === "minimal" ||
+    profile.theme === "sunset" ||
+    profile.theme === "brutalist" ||
+    profile.theme === "lavender" ||
+    profile.theme === "matcha" ||
+    profile.theme === "nordic";
   const buttonShape = BUTTON_STYLE_CLASSES[profile.buttonStyle] ?? BUTTON_STYLE_CLASSES.rounded;
   const activeLinks = links.filter((item) => item.isActive !== false);
 
@@ -106,9 +121,10 @@ export function ProfilePreview({
 
   return (
     <div
+      style={customStyles?.pageStyle}
       className={cn(
         "relative flex flex-col items-center justify-between transition-colors duration-300",
-        theme.pageBg,
+        theme?.pageBg,
         isPreview
           ? "min-h-full px-4 py-8"
           : isOwner
@@ -134,20 +150,30 @@ export function ProfilePreview({
             <img
               src={profile.avatarUrl}
               alt={`${profile.displayName} avatar`}
+              style={
+                customStyles
+                  ? {
+                      border: customStyles.avatarStyle.border,
+                      boxShadow: customStyles.linkStyle.boxShadow,
+                    }
+                  : undefined
+              }
               className={cn(
                 "rounded-full object-cover shadow-sm",
                 isPreview ? "size-20" : "size-24",
-                profile.theme === "brutalist"
-                  ? "border-2 border-zinc-950 shadow-[3px_3px_0px_0px_#09090b]"
-                  : "ring-2 ring-white/20",
+                !customStyles &&
+                  (profile.theme === "brutalist"
+                    ? "border-2 border-zinc-950 shadow-[3px_3px_0px_0px_#09090b]"
+                    : "ring-2 ring-white/20"),
               )}
             />
           ) : (
             <div
+              style={customStyles?.avatarStyle}
               className={cn(
                 "flex items-center justify-center rounded-full font-bold tracking-tight select-none",
                 isPreview ? "size-20 text-xl" : "size-24 text-2xl",
-                theme.avatarBg,
+                theme?.avatarBg,
               )}
             >
               {getInitials(profile.displayName || profile.username)}
@@ -155,24 +181,29 @@ export function ProfilePreview({
           )}
 
           <h1
+            style={customStyles?.headingStyle}
             className={cn(
               "mt-4 font-bold tracking-tight",
               isPreview ? "text-lg" : "text-2xl",
-              theme.textPrimary,
+              theme?.textPrimary,
             )}
           >
             {profile.displayName || `@${profile.username}`}
           </h1>
-          <p className={cn("mt-0.5 text-xs font-medium opacity-80", theme.textMuted)}>
+          <p
+            style={customStyles?.mutedStyle}
+            className={cn("mt-0.5 text-xs font-medium opacity-80", theme?.textMuted)}
+          >
             @{profile.username}
           </p>
 
           {profile.bio.trim().length > 0 && (
             <p
+              style={customStyles?.mutedStyle}
               className={cn(
                 "mt-2.5 max-w-md whitespace-pre-line leading-relaxed",
                 isPreview ? "text-xs" : "text-sm",
-                theme.textMuted,
+                theme?.textMuted,
               )}
             >
               {profile.bio}
@@ -189,9 +220,10 @@ export function ProfilePreview({
                   rel={platform === "email" ? undefined : "noopener noreferrer"}
                   aria-label={SOCIAL_PLATFORM_META[platform].label}
                   title={SOCIAL_PLATFORM_META[platform].label}
+                  style={customStyles?.socialStyle}
                   className={cn(
                     "inline-flex size-9 items-center justify-center rounded-full transition-all",
-                    theme.socialButton,
+                    customStyles ? "hover:-translate-y-0.5 hover:opacity-90" : theme?.socialButton,
                   )}
                 >
                   <SocialGlyph platform={platform} />
@@ -204,15 +236,19 @@ export function ProfilePreview({
         <div className={cn("mt-6 space-y-3", isPreview ? "mt-5 space-y-2.5" : "mt-8 space-y-3.5")}>
           {activeLinks.length === 0 ? (
             <div
+              style={
+                customStyles
+                  ? {
+                      ...customStyles.mutedStyle,
+                      borderColor: customStyles.emptyBorderColor,
+                    }
+                  : undefined
+              }
               className={cn(
                 "border border-dashed px-4 py-8 text-center text-xs",
                 buttonShape,
-                theme.textMuted,
-                profile.theme === "minimal" ||
-                  profile.theme === "sunset" ||
-                  profile.theme === "brutalist"
-                  ? "border-black/20"
-                  : "border-white/20",
+                theme?.textMuted,
+                !customStyles && (isLightPreset ? "border-black/20" : "border-white/20"),
               )}
             >
               {isPreview ? "Active links appear here." : "No links published yet."}
@@ -225,11 +261,12 @@ export function ProfilePreview({
                 target="_blank"
                 rel="noopener noreferrer"
                 onClick={() => onLinkClick?.(link)}
+                style={customStyles?.linkStyle}
                 className={cn(
                   "group relative flex w-full items-center justify-center px-10 text-center font-medium transition-all duration-150",
                   isPreview ? "min-h-11 py-2.5 text-xs" : "min-h-14 py-3.5 text-sm sm:text-base",
                   buttonShape,
-                  theme.linkButton,
+                  customStyles ? "hover:-translate-y-0.5 hover:opacity-95" : theme?.linkButton,
                 )}
               >
                 <span className="line-clamp-2 break-words leading-snug">{link.title}</span>
@@ -242,16 +279,20 @@ export function ProfilePreview({
 
       <footer className={cn("mt-10 pt-4 text-center", isPreview && "mt-6")}>
         {isPreview ? (
-          <span className={cn("inline-flex items-center gap-1.5 text-xs", theme.footerBadge)}>
+          <span
+            style={customStyles?.footerStyle}
+            className={cn("inline-flex items-center gap-1.5 text-xs", theme?.footerBadge)}
+          >
             <span className="inline-block size-2 rounded-full bg-current opacity-70" />
             Linkgrove
           </span>
         ) : (
           <Link
             to="/"
+            style={customStyles?.footerStyle}
             className={cn(
               "inline-flex items-center gap-1.5 text-xs transition-colors",
-              theme.footerBadge,
+              theme?.footerBadge,
             )}
           >
             <span className="inline-block size-2 rounded-full bg-current opacity-70" />

@@ -1,0 +1,1 @@
+ALTER TABLE "profiles" ADD COLUMN "custom_theme" jsonb DEFAULT 'null'::jsonb;

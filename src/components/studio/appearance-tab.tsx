@@ -1,22 +1,51 @@
 import { useEffect, useRef, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Check, CheckCircle2, Loader2, Trash2, Upload, XCircle } from "lucide-react";
+import {
+  Check,
+  CheckCircle2,
+  Loader2,
+  Palette,
+  Sparkles,
+  Trash2,
+  Upload,
+  XCircle,
+} from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { api } from "@/lib/api";
 import { getInitials, resizeAvatarFile } from "@/lib/avatar";
-import { BUTTON_STYLE_LABELS, THEME_PRESETS } from "@/lib/themes";
+import {
+  BUTTON_STYLE_LABELS,
+  CUSTOM_FONT_LABELS,
+  CUSTOM_THEME_STARTERS,
+  THEME_PRESETS,
+} from "@/lib/themes";
 import { cn } from "@/lib/utils";
 import {
   BUTTON_STYLES,
-  THEME_IDS,
+  CUSTOM_BG_DIRECTIONS,
+  CUSTOM_BG_TYPES,
+  CUSTOM_CARD_VARIANTS,
+  CUSTOM_FONT_FAMILIES,
+  HEX_COLOR_REGEX,
+  PRESET_THEME_IDS,
   updateProfileSchema,
   validateUsernameFormat,
   type ButtonStyle,
+  type CustomBgDirection,
+  type CustomCardVariant,
+  type CustomTheme,
   type ThemeId,
 } from "../../../shared/schemas";
 import type { CreatorProfile } from "./types";
@@ -27,7 +56,59 @@ interface AppearanceDraft {
   bio: string;
   avatarUrl: string | null;
   theme: ThemeId;
+  customTheme: CustomTheme;
   buttonStyle: ButtonStyle;
+}
+
+const DIRECTION_LABELS: Record<CustomBgDirection, string> = {
+  "to bottom right": "Diagonal ↘",
+  "to bottom": "Vertical ↓",
+  "to right": "Horizontal →",
+  "to top right": "Upward ↗",
+};
+
+const CARD_VARIANT_LABELS: Record<CustomCardVariant, string> = {
+  solid: "Solid",
+  outline: "Outline",
+  glass: "Glass",
+  "hard-shadow": "Hard shadow",
+};
+
+interface ColorFieldProps {
+  id: string;
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+}
+
+function HexColorField({ id, label, value, onChange }: ColorFieldProps) {
+  const validHex = HEX_COLOR_REGEX.test(value.trim());
+
+  return (
+    <div className="space-y-1.5">
+      <Label htmlFor={id} className="text-xs font-medium">
+        {label}
+      </Label>
+      <div className="flex items-center gap-2">
+        <input
+          id={id}
+          type="color"
+          value={validHex ? value.trim() : "#0f172a"}
+          onChange={(e) => onChange(e.target.value)}
+          aria-label={`${label} color picker`}
+          className="h-9 w-11 shrink-0 cursor-pointer rounded-md border border-input bg-background p-1"
+        />
+        <Input
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          maxLength={7}
+          placeholder="#0f172a"
+          aria-invalid={!validHex}
+          className="min-w-0 font-mono text-xs uppercase"
+        />
+      </div>
+    </div>
+  );
 }
 
 interface AppearanceTabProps {
@@ -157,6 +238,52 @@ export function AppearanceTab({ profile, draft, onDraftChange }: AppearanceTabPr
     });
   }
 
+  function updateCustomThemeDraft(patch: Partial<CustomTheme>) {
+    onDraftChange({
+      theme: "custom",
+      customTheme: {
+        ...draft.customTheme,
+        ...patch,
+      },
+    });
+  }
+
+  function handleSaveCustomTheme(customThemeOverride?: CustomTheme) {
+    const candidate = customThemeOverride ?? draft.customTheme;
+    updateProfile.mutate(
+      {
+        theme: "custom",
+        customTheme: candidate,
+      },
+      {
+        onSuccess: () => toast.success("Custom theme saved"),
+      },
+    );
+  }
+
+  const colorFields: Array<{
+    key:
+      | "bgColor"
+      | "bgColorSecondary"
+      | "textColor"
+      | "cardBgColor"
+      | "cardTextColor"
+      | "cardBorderColor";
+    label: string;
+  }> = [
+    {
+      key: "bgColor",
+      label: draft.customTheme.bgType === "gradient" ? "Background start" : "Background",
+    },
+    ...(draft.customTheme.bgType === "gradient"
+      ? [{ key: "bgColorSecondary" as const, label: "Background end" }]
+      : []),
+    { key: "textColor", label: "Page text" },
+    { key: "cardBgColor", label: "Card surface" },
+    { key: "cardTextColor", label: "Card text" },
+    { key: "cardBorderColor", label: "Border & accent" },
+  ];
+
   return (
     <div className="space-y-6">
       <Card>
@@ -250,6 +377,195 @@ export function AppearanceTab({ profile, draft, onDraftChange }: AppearanceTabPr
 
       <Card>
         <CardHeader>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <CardTitle className="flex items-center gap-2">
+              <Palette className="size-4 text-primary" />
+              Custom theme creator
+            </CardTitle>
+            {draft.theme === "custom" ? (
+              <span className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2.5 py-0.5 text-xs font-medium text-primary">
+                <Sparkles className="size-3" />
+                Active
+              </span>
+            ) : (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={updateProfile.isPending}
+                onClick={() => {
+                  onDraftChange({ theme: "custom" });
+                  handleSaveCustomTheme();
+                }}
+              >
+                Use custom
+              </Button>
+            )}
+          </div>
+          <CardDescription>
+            Craft your own background gradient, colors, card style, and typography.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-5">
+          <div className="space-y-2">
+            <Label className="text-xs font-medium text-muted-foreground">Starter palettes</Label>
+            <div className="flex flex-wrap gap-2">
+              {CUSTOM_THEME_STARTERS.map((starter) => (
+                <button
+                  key={starter.name}
+                  type="button"
+                  onClick={() =>
+                    onDraftChange({
+                      theme: "custom",
+                      customTheme: { ...starter.theme },
+                    })
+                  }
+                  className="inline-flex items-center gap-2 rounded-full border border-border bg-background px-3 py-1 text-xs font-medium transition hover:border-foreground/40"
+                >
+                  <span
+                    className="size-3 rounded-full border border-black/15"
+                    style={{
+                      background:
+                        starter.theme.bgType === "gradient"
+                          ? `linear-gradient(${starter.theme.bgDirection}, ${starter.theme.bgColor}, ${starter.theme.bgColorSecondary})`
+                          : starter.theme.bgColor,
+                    }}
+                  />
+                  {starter.name}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="space-y-3">
+            <div className="space-y-1.5">
+              <Label className="text-xs font-medium">Background mode</Label>
+              <div className="grid grid-cols-2 gap-2">
+                {CUSTOM_BG_TYPES.map((bgType) => {
+                  const active = draft.customTheme.bgType === bgType;
+                  return (
+                    <button
+                      key={bgType}
+                      type="button"
+                      onClick={() => updateCustomThemeDraft({ bgType })}
+                      className={cn(
+                        "rounded-lg border px-3 py-2 text-xs font-medium capitalize transition",
+                        active
+                          ? "border-primary bg-primary/10 text-primary"
+                          : "border-border hover:border-foreground/30",
+                      )}
+                    >
+                      {bgType}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {draft.customTheme.bgType === "gradient" && (
+              <div className="space-y-1.5">
+                <Label className="text-xs font-medium">Gradient direction</Label>
+                <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                  {CUSTOM_BG_DIRECTIONS.map((direction) => {
+                    const active = draft.customTheme.bgDirection === direction;
+                    return (
+                      <button
+                        key={direction}
+                        type="button"
+                        onClick={() => updateCustomThemeDraft({ bgDirection: direction })}
+                        className={cn(
+                          "rounded-lg border px-2.5 py-2 text-xs font-medium transition",
+                          active
+                            ? "border-primary bg-primary/10 text-primary"
+                            : "border-border hover:border-foreground/30",
+                        )}
+                      >
+                        {DIRECTION_LABELS[direction]}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+          </div>
+
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            {colorFields.map((field) => (
+              <HexColorField
+                key={field.key}
+                id={`custom-${field.key}`}
+                label={field.label}
+                value={draft.customTheme[field.key]}
+                onChange={(val) => updateCustomThemeDraft({ [field.key]: val })}
+              />
+            ))}
+          </div>
+
+          <div className="space-y-1.5">
+            <Label className="text-xs font-medium">Card style</Label>
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+              {CUSTOM_CARD_VARIANTS.map((variant) => {
+                const active = draft.customTheme.cardVariant === variant;
+                return (
+                  <button
+                    key={variant}
+                    type="button"
+                    onClick={() => updateCustomThemeDraft({ cardVariant: variant })}
+                    className={cn(
+                      "rounded-lg border px-2.5 py-2 text-xs font-medium transition",
+                      active
+                        ? "border-primary bg-primary/10 text-primary"
+                        : "border-border hover:border-foreground/30",
+                    )}
+                  >
+                    {CARD_VARIANT_LABELS[variant]}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="space-y-1.5">
+            <Label className="text-xs font-medium">Typography</Label>
+            <div className="grid grid-cols-3 gap-2">
+              {CUSTOM_FONT_FAMILIES.map((font) => {
+                const active = draft.customTheme.fontFamily === font;
+                return (
+                  <button
+                    key={font}
+                    type="button"
+                    onClick={() => updateCustomThemeDraft({ fontFamily: font })}
+                    className={cn(
+                      "rounded-lg border px-3 py-2 text-xs font-medium transition",
+                      font === "serif" ? "font-serif" : font === "mono" ? "font-mono" : "font-sans",
+                      active
+                        ? "border-primary bg-primary/10 text-primary"
+                        : "border-border hover:border-foreground/30",
+                    )}
+                  >
+                    {CUSTOM_FONT_LABELS[font]}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </CardContent>
+        <CardFooter className="flex flex-wrap items-center justify-between gap-3">
+          <p className="text-xs text-muted-foreground">
+            Changes update your phone preview immediately. Save to publish live.
+          </p>
+          <Button
+            type="button"
+            disabled={updateProfile.isPending}
+            onClick={() => handleSaveCustomTheme()}
+          >
+            {updateProfile.isPending ? "Saving..." : "Save custom theme"}
+          </Button>
+        </CardFooter>
+      </Card>
+
+      <Card>
+        <CardHeader>
           <CardTitle>Profile details</CardTitle>
           <CardDescription>Customize your name, short bio, and public handle.</CardDescription>
         </CardHeader>
@@ -332,11 +648,200 @@ export function AppearanceTab({ profile, draft, onDraftChange }: AppearanceTabPr
 
       <Card>
         <CardHeader>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <CardTitle className="flex items-center gap-2">
+              <Palette className="size-4 text-primary" />
+              Custom theme creator
+            </CardTitle>
+            {draft.theme === "custom" ? (
+              <span className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2.5 py-0.5 text-xs font-medium text-primary">
+                <Sparkles className="size-3" />
+                Active
+              </span>
+            ) : (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={updateProfile.isPending}
+                onClick={() => {
+                  onDraftChange({ theme: "custom" });
+                  handleSaveCustomTheme();
+                }}
+              >
+                Use custom
+              </Button>
+            )}
+          </div>
+          <CardDescription>
+            Craft your own background gradient, colors, card style, and typography.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-5">
+          <div className="space-y-2">
+            <Label className="text-xs font-medium text-muted-foreground">Starter palettes</Label>
+            <div className="flex flex-wrap gap-2">
+              {CUSTOM_THEME_STARTERS.map((starter) => (
+                <button
+                  key={starter.name}
+                  type="button"
+                  onClick={() =>
+                    onDraftChange({
+                      theme: "custom",
+                      customTheme: { ...starter.theme },
+                    })
+                  }
+                  className="inline-flex items-center gap-2 rounded-full border border-border bg-background px-3 py-1 text-xs font-medium transition hover:border-foreground/40"
+                >
+                  <span
+                    className="size-3 rounded-full border border-black/15"
+                    style={{
+                      background:
+                        starter.theme.bgType === "gradient"
+                          ? `linear-gradient(${starter.theme.bgDirection}, ${starter.theme.bgColor}, ${starter.theme.bgColorSecondary})`
+                          : starter.theme.bgColor,
+                    }}
+                  />
+                  {starter.name}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="space-y-3">
+            <div className="space-y-1.5">
+              <Label className="text-xs font-medium">Background mode</Label>
+              <div className="grid grid-cols-2 gap-2">
+                {CUSTOM_BG_TYPES.map((bgType) => {
+                  const active = draft.customTheme.bgType === bgType;
+                  return (
+                    <button
+                      key={bgType}
+                      type="button"
+                      onClick={() => updateCustomThemeDraft({ bgType })}
+                      className={cn(
+                        "rounded-lg border px-3 py-2 text-xs font-medium capitalize transition",
+                        active
+                          ? "border-primary bg-primary/10 text-primary"
+                          : "border-border hover:border-foreground/30",
+                      )}
+                    >
+                      {bgType}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {draft.customTheme.bgType === "gradient" && (
+              <div className="space-y-1.5">
+                <Label className="text-xs font-medium">Gradient direction</Label>
+                <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                  {CUSTOM_BG_DIRECTIONS.map((direction) => {
+                    const active = draft.customTheme.bgDirection === direction;
+                    return (
+                      <button
+                        key={direction}
+                        type="button"
+                        onClick={() => updateCustomThemeDraft({ bgDirection: direction })}
+                        className={cn(
+                          "rounded-lg border px-2.5 py-2 text-xs font-medium transition",
+                          active
+                            ? "border-primary bg-primary/10 text-primary"
+                            : "border-border hover:border-foreground/30",
+                        )}
+                      >
+                        {DIRECTION_LABELS[direction]}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+          </div>
+
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            {colorFields.map((field) => (
+              <HexColorField
+                key={field.key}
+                id={`custom-${field.key}`}
+                label={field.label}
+                value={draft.customTheme[field.key]}
+                onChange={(val) => updateCustomThemeDraft({ [field.key]: val })}
+              />
+            ))}
+          </div>
+
+          <div className="space-y-1.5">
+            <Label className="text-xs font-medium">Card style</Label>
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+              {CUSTOM_CARD_VARIANTS.map((variant) => {
+                const active = draft.customTheme.cardVariant === variant;
+                return (
+                  <button
+                    key={variant}
+                    type="button"
+                    onClick={() => updateCustomThemeDraft({ cardVariant: variant })}
+                    className={cn(
+                      "rounded-lg border px-2.5 py-2 text-xs font-medium transition",
+                      active
+                        ? "border-primary bg-primary/10 text-primary"
+                        : "border-border hover:border-foreground/30",
+                    )}
+                  >
+                    {CARD_VARIANT_LABELS[variant]}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="space-y-1.5">
+            <Label className="text-xs font-medium">Typography</Label>
+            <div className="grid grid-cols-3 gap-2">
+              {CUSTOM_FONT_FAMILIES.map((font) => {
+                const active = draft.customTheme.fontFamily === font;
+                return (
+                  <button
+                    key={font}
+                    type="button"
+                    onClick={() => updateCustomThemeDraft({ fontFamily: font })}
+                    className={cn(
+                      "rounded-lg border px-3 py-2 text-xs font-medium transition",
+                      font === "serif" ? "font-serif" : font === "mono" ? "font-mono" : "font-sans",
+                      active
+                        ? "border-primary bg-primary/10 text-primary"
+                        : "border-border hover:border-foreground/30",
+                    )}
+                  >
+                    {CUSTOM_FONT_LABELS[font]}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </CardContent>
+        <CardFooter className="flex flex-wrap items-center justify-between gap-3">
+          <p className="text-xs text-muted-foreground">
+            Changes update your phone preview immediately. Save to publish live.
+          </p>
+          <Button
+            type="button"
+            disabled={updateProfile.isPending}
+            onClick={() => handleSaveCustomTheme()}
+          >
+            {updateProfile.isPending ? "Saving..." : "Save custom theme"}
+          </Button>
+        </CardFooter>
+      </Card>
+
+      <Card>
+        <CardHeader>
           <CardTitle>Theme presets</CardTitle>
-          <CardDescription>Pick the visual mood for your public page.</CardDescription>
+          <CardDescription>Pick from 12 curated visual moods for your public page.</CardDescription>
         </CardHeader>
         <CardContent className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {THEME_IDS.map((themeId) => {
+          {PRESET_THEME_IDS.map((themeId) => {
             const preset = THEME_PRESETS[themeId];
             const selected = draft.theme === themeId;
             return (
@@ -381,6 +886,195 @@ export function AppearanceTab({ profile, draft, onDraftChange }: AppearanceTabPr
             );
           })}
         </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <CardTitle className="flex items-center gap-2">
+              <Palette className="size-4 text-primary" />
+              Custom theme creator
+            </CardTitle>
+            {draft.theme === "custom" ? (
+              <span className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2.5 py-0.5 text-xs font-medium text-primary">
+                <Sparkles className="size-3" />
+                Active
+              </span>
+            ) : (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={updateProfile.isPending}
+                onClick={() => {
+                  onDraftChange({ theme: "custom" });
+                  handleSaveCustomTheme();
+                }}
+              >
+                Use custom
+              </Button>
+            )}
+          </div>
+          <CardDescription>
+            Craft your own background gradient, colors, card style, and typography.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-5">
+          <div className="space-y-2">
+            <Label className="text-xs font-medium text-muted-foreground">Starter palettes</Label>
+            <div className="flex flex-wrap gap-2">
+              {CUSTOM_THEME_STARTERS.map((starter) => (
+                <button
+                  key={starter.name}
+                  type="button"
+                  onClick={() =>
+                    onDraftChange({
+                      theme: "custom",
+                      customTheme: { ...starter.theme },
+                    })
+                  }
+                  className="inline-flex items-center gap-2 rounded-full border border-border bg-background px-3 py-1 text-xs font-medium transition hover:border-foreground/40"
+                >
+                  <span
+                    className="size-3 rounded-full border border-black/15"
+                    style={{
+                      background:
+                        starter.theme.bgType === "gradient"
+                          ? `linear-gradient(${starter.theme.bgDirection}, ${starter.theme.bgColor}, ${starter.theme.bgColorSecondary})`
+                          : starter.theme.bgColor,
+                    }}
+                  />
+                  {starter.name}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="space-y-3">
+            <div className="space-y-1.5">
+              <Label className="text-xs font-medium">Background mode</Label>
+              <div className="grid grid-cols-2 gap-2">
+                {CUSTOM_BG_TYPES.map((bgType) => {
+                  const active = draft.customTheme.bgType === bgType;
+                  return (
+                    <button
+                      key={bgType}
+                      type="button"
+                      onClick={() => updateCustomThemeDraft({ bgType })}
+                      className={cn(
+                        "rounded-lg border px-3 py-2 text-xs font-medium capitalize transition",
+                        active
+                          ? "border-primary bg-primary/10 text-primary"
+                          : "border-border hover:border-foreground/30",
+                      )}
+                    >
+                      {bgType}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {draft.customTheme.bgType === "gradient" && (
+              <div className="space-y-1.5">
+                <Label className="text-xs font-medium">Gradient direction</Label>
+                <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                  {CUSTOM_BG_DIRECTIONS.map((direction) => {
+                    const active = draft.customTheme.bgDirection === direction;
+                    return (
+                      <button
+                        key={direction}
+                        type="button"
+                        onClick={() => updateCustomThemeDraft({ bgDirection: direction })}
+                        className={cn(
+                          "rounded-lg border px-2.5 py-2 text-xs font-medium transition",
+                          active
+                            ? "border-primary bg-primary/10 text-primary"
+                            : "border-border hover:border-foreground/30",
+                        )}
+                      >
+                        {DIRECTION_LABELS[direction]}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+          </div>
+
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            {colorFields.map((field) => (
+              <HexColorField
+                key={field.key}
+                id={`custom-${field.key}`}
+                label={field.label}
+                value={draft.customTheme[field.key]}
+                onChange={(val) => updateCustomThemeDraft({ [field.key]: val })}
+              />
+            ))}
+          </div>
+
+          <div className="space-y-1.5">
+            <Label className="text-xs font-medium">Card style</Label>
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+              {CUSTOM_CARD_VARIANTS.map((variant) => {
+                const active = draft.customTheme.cardVariant === variant;
+                return (
+                  <button
+                    key={variant}
+                    type="button"
+                    onClick={() => updateCustomThemeDraft({ cardVariant: variant })}
+                    className={cn(
+                      "rounded-lg border px-2.5 py-2 text-xs font-medium transition",
+                      active
+                        ? "border-primary bg-primary/10 text-primary"
+                        : "border-border hover:border-foreground/30",
+                    )}
+                  >
+                    {CARD_VARIANT_LABELS[variant]}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="space-y-1.5">
+            <Label className="text-xs font-medium">Typography</Label>
+            <div className="grid grid-cols-3 gap-2">
+              {CUSTOM_FONT_FAMILIES.map((font) => {
+                const active = draft.customTheme.fontFamily === font;
+                return (
+                  <button
+                    key={font}
+                    type="button"
+                    onClick={() => updateCustomThemeDraft({ fontFamily: font })}
+                    className={cn(
+                      "rounded-lg border px-3 py-2 text-xs font-medium transition",
+                      font === "serif" ? "font-serif" : font === "mono" ? "font-mono" : "font-sans",
+                      active
+                        ? "border-primary bg-primary/10 text-primary"
+                        : "border-border hover:border-foreground/30",
+                    )}
+                  >
+                    {CUSTOM_FONT_LABELS[font]}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </CardContent>
+        <CardFooter className="flex flex-wrap items-center justify-between gap-3">
+          <p className="text-xs text-muted-foreground">
+            Changes update your phone preview immediately. Save to publish live.
+          </p>
+          <Button
+            type="button"
+            disabled={updateProfile.isPending}
+            onClick={() => handleSaveCustomTheme()}
+          >
+            {updateProfile.isPending ? "Saving..." : "Save custom theme"}
+          </Button>
+        </CardFooter>
       </Card>
 
       <Card>
