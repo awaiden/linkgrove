@@ -10,6 +10,7 @@ import { ThemeToggle } from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
 import { Toaster } from "@/components/ui/sonner";
 import { signOut, useSession } from "@/lib/auth-client";
+import { cn } from "@/lib/utils";
 
 import "../styles.css";
 
@@ -45,13 +46,33 @@ function RootComponent() {
 
   useEffect(() => {
     if (!mobileMenuOpen) return;
+
+    const prevHtmlOverflow = document.documentElement.style.overflow;
+    const prevBodyOverflow = document.body.style.overflow;
+    document.documentElement.style.overflow = "hidden";
+    document.body.style.overflow = "hidden";
+
     function handleKeyDown(e: KeyboardEvent) {
       if (e.key === "Escape") {
         setMobileMenuOpen(false);
       }
     }
+
+    const desktopMediaQuery = window.matchMedia("(min-width: 768px)");
+    function handleDesktopChange(e: MediaQueryListEvent) {
+      if (e.matches) {
+        setMobileMenuOpen(false);
+      }
+    }
+
     window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
+    desktopMediaQuery.addEventListener("change", handleDesktopChange);
+    return () => {
+      document.documentElement.style.overflow = prevHtmlOverflow;
+      document.body.style.overflow = prevBodyOverflow;
+      window.removeEventListener("keydown", handleKeyDown);
+      desktopMediaQuery.removeEventListener("change", handleDesktopChange);
+    };
   }, [mobileMenuOpen]);
 
   return (
@@ -63,8 +84,13 @@ function RootComponent() {
             <Toaster />
           </>
         ) : (
-          <div className="flex min-h-screen flex-col overflow-x-hidden bg-background text-foreground">
-            <header className="sticky top-0 z-40 border-b border-border bg-background/85 backdrop-blur-md">
+          <div className="flex min-h-screen flex-col overflow-x-clip bg-background text-foreground">
+            <header
+              className={cn(
+                "sticky top-0 z-40 border-b border-border",
+                mobileMenuOpen ? "bg-background" : "bg-background/85 backdrop-blur-md",
+              )}
+            >
               <nav className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3.5 text-sm font-medium sm:px-6">
                 <div className="flex items-center gap-6">
                   <Link
@@ -151,7 +177,7 @@ function RootComponent() {
               </nav>
 
               {mobileMenuOpen && (
-                <div className="absolute inset-x-3 top-[calc(100%+0.5rem)] z-50 rounded-2xl border border-border bg-popover/95 p-3 text-popover-foreground shadow-xl ring-1 ring-foreground/5 backdrop-blur-md md:hidden">
+                <div className="absolute inset-x-3 top-[calc(100%+0.5rem)] z-50 max-h-[calc(100dvh-4.75rem)] overflow-y-auto overscroll-contain rounded-2xl border border-border bg-popover p-3 text-popover-foreground shadow-2xl ring-1 ring-foreground/10 md:hidden">
                   <div className="flex flex-col gap-1">
                     <Link
                       to="/$username"
@@ -225,7 +251,7 @@ function RootComponent() {
             </header>
             {mobileMenuOpen && (
               <div
-                className="fixed inset-0 z-30 bg-black/25 backdrop-blur-[1px] md:hidden"
+                className="fixed inset-0 z-30 touch-none bg-black/45 md:hidden"
                 aria-hidden="true"
                 onClick={() => setMobileMenuOpen(false)}
               />
