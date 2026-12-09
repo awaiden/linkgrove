@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   ArrowDown,
@@ -48,8 +48,19 @@ export function LinksTab({ links, savedSocials, onSocialsDraftChange }: LinksTab
   const [editTitle, setEditTitle] = useState("");
   const [editUrl, setEditUrl] = useState("");
 
-  const [draggedId, setDraggedId] = useState<number | null>(null);
-  const [dragOverId, setDragOverId] = useState<number | null>(null);
+  const cardRefs = useRef<Map<number, HTMLDivElement>>(new Map());
+  const dragRef = useRef<{
+    id: number;
+    pointerId: number;
+    anchorY: number;
+    deltaY: number;
+    order: CreatorLink[];
+  } | null>(null);
+  const [dragUi, setDragUi] = useState<{
+    id: number;
+    deltaY: number;
+    order: CreatorLink[];
+  } | null>(null);
 
   const [socialInputs, setSocialInputs] = useState<Record<SocialPlatform, string>>(() => {
     const initial = {} as Record<SocialPlatform, string>;
@@ -218,6 +229,132 @@ export function LinksTab({ links, savedSocials, onSocialsDraftChange }: LinksTab
     },
   });
 
+  const latestRef = useRef({
+    links,
+    mutateOrder: (orderedIds: number[]) => reorderLinks.mutate(orderedIds),
+  });
+
+  useEffect(() => {
+    latestRef.current = {
+      links,
+      mutateOrder: (orderedIds: number[]) => reorderLinks.mutate(orderedIds),
+    };
+  });
+
+  const isDragging = dragUi !== null;
+
+  useEffect(() => {
+    if (!isDragging) return;
+
+    function handleTouchMove(e: TouchEvent) {
+      if (dragRef.current && e.cancelable) {
+        e.preventDefault();
+      }
+    }
+
+    function handlePointerMove(e: PointerEvent) {
+      const state = dragRef.current;
+      if (!state || e.pointerId !== state.pointerId) return;
+
+      if (e.clientY < 88) {
+        const before = window.scrollY;
+        window.scrollBy(0, -10);
+        state.anchorY -= window.scrollY - before;
+      } else if (e.clientY > window.innerHeight - 72) {
+        const before = window.scrollY;
+        window.scrollBy(0, 10);
+        state.anchorY -= window.scrollY - before;
+      }
+
+      let deltaY = e.clientY - state.anchorY;
+      const draggedEl = cardRefs.current.get(state.id);
+      if (draggedEl) {
+        const rawRect = draggedEl.getBoundingClientRect();
+        const layoutTop = rawRect.top - state.deltaY;
+        const layoutBottom = rawRect.bottom - state.deltaY;
+        const visualCenterY = layoutTop + deltaY + rawRect.height / 2;
+        const idx = state.order.findIndex((item) => item.id === state.id);
+
+        if (idx > 0) {
+          const prevItem = state.order[idx - 1];
+          const prevEl = prevItem ? cardRefs.current.get(prevItem.id) : undefined;
+          if (prevEl) {
+            const prevRect = prevEl.getBoundingClientRect();
+            if (visualCenterY < prevRect.top + prevRect.height / 2) {
+              const nextOrder = [...state.order];
+              const curr = nextOrder[idx]!;
+              nextOrder[idx] = nextOrder[idx - 1]!;
+              nextOrder[idx - 1] = curr;
+              state.order = nextOrder;
+              state.anchorY -= layoutTop - prevRect.top;
+              deltaY = e.clientY - state.anchorY;
+            }
+          }
+        }
+
+        if (idx >= 0 && idx < state.order.length - 1) {
+          const nextItem = state.order[idx + 1];
+          const nextEl = nextItem ? cardRefs.current.get(nextItem.id) : undefined;
+          if (nextEl) {
+            const nextRect = nextEl.getBoundingClientRect();
+            if (visualCenterY > nextRect.top + nextRect.height / 2) {
+              const nextOrder = [...state.order];
+              const curr = nextOrder[idx]!;
+              nextOrder[idx] = nextOrder[idx + 1]!;
+              nextOrder[idx + 1] = curr;
+              state.order = nextOrder;
+              state.anchorY += nextRect.bottom - layoutBottom;
+              deltaY = e.clientY - state.anchorY;
+            }
+          }
+        }
+      }
+
+      state.deltaY = deltaY;
+      setDragUi({ id: state.id, deltaY, order: state.order });
+    }
+
+    function finishDrag(e: PointerEvent, commit: boolean) {
+      const state = dragRef.current;
+      if (!state || e.pointerId !== state.pointerId) return;
+
+      dragRef.current = null;
+      setDragUi(null);
+
+      if (!commit) return;
+
+      const nextIds = state.order.map((item) => item.id);
+      const currentIds = latestRef.current.links.map((item) => item.id);
+      const changed =
+        nextIds.length === currentIds.length &&
+        nextIds.some((id, index) => id !== currentIds[index]);
+
+      if (changed) {
+        latestRef.current.mutateOrder(nextIds);
+      }
+    }
+
+    function handlePointerUp(e: PointerEvent) {
+      finishDrag(e, true);
+    }
+
+    function handlePointerCancel(e: PointerEvent) {
+      finishDrag(e, false);
+    }
+
+    window.addEventListener("touchmove", handleTouchMove, { passive: false });
+    window.addEventListener("pointermove", handlePointerMove);
+    window.addEventListener("pointerup", handlePointerUp);
+    window.addEventListener("pointercancel", handlePointerCancel);
+
+    return () => {
+      window.removeEventListener("touchmove", handleTouchMove);
+      window.removeEventListener("pointermove", handlePointerMove);
+      window.removeEventListener("pointerup", handlePointerUp);
+      window.removeEventListener("pointercancel", handlePointerCancel);
+    };
+  }, [isDragging]);
+
   function startEdit(link: CreatorLink) {
     setEditingId(link.id);
     setEditTitle(link.title);
@@ -233,18 +370,23 @@ export function LinksTab({ links, savedSocials, onSocialsDraftChange }: LinksTab
     reorderLinks.mutate(copy.map((item) => item.id));
   }
 
-  function handleDrop(targetId: number) {
-    if (draggedId === null || draggedId === targetId) {
-      setDraggedId(null);
-      setDragOverId(null);
-      return;
-    }
-    const fromIndex = links.findIndex((item) => item.id === draggedId);
-    const toIndex = links.findIndex((item) => item.id === targetId);
-    setDraggedId(null);
-    setDragOverId(null);
-    applyMove(fromIndex, toIndex);
+  function handleDragPointerDown(e: React.PointerEvent<HTMLButtonElement>, linkId: number) {
+    if (editingId !== null || reorderLinks.isPending) return;
+    if (!e.isPrimary || (e.pointerType === "mouse" && e.button !== 0)) return;
+    e.preventDefault();
+
+    const initialOrder = [...links];
+    dragRef.current = {
+      id: linkId,
+      pointerId: e.pointerId,
+      anchorY: e.clientY,
+      deltaY: 0,
+      order: initialOrder,
+    };
+    setDragUi({ id: linkId, deltaY: 0, order: initialOrder });
   }
+
+  const renderedLinks = dragUi ? dragUi.order : links;
 
   function handleSocialChange(platform: SocialPlatform, value: string) {
     const updated = { ...socialInputs, [platform]: value };
@@ -306,35 +448,29 @@ export function LinksTab({ links, savedSocials, onSocialsDraftChange }: LinksTab
               No links yet. Add your first link above and watch it appear in your live preview.
             </div>
           ) : (
-            links.map((link, index) => {
+            renderedLinks.map((link, index) => {
               const isEditing = editingId === link.id;
+              const isDragged = dragUi?.id === link.id;
               return (
                 <div
                   key={link.id}
-                  draggable={!isEditing}
-                  onDragStart={() => setDraggedId(link.id)}
-                  onDragOver={(e) => {
-                    e.preventDefault();
-                    if (dragOverId !== link.id) setDragOverId(link.id);
+                  data-link-card={link.id}
+                  ref={(node) => {
+                    if (node) {
+                      cardRefs.current.set(link.id, node);
+                    } else {
+                      cardRefs.current.delete(link.id);
+                    }
                   }}
-                  onDragLeave={() => {
-                    if (dragOverId === link.id) setDragOverId(null);
-                  }}
-                  onDrop={(e) => {
-                    e.preventDefault();
-                    handleDrop(link.id);
-                  }}
-                  onDragEnd={() => {
-                    setDraggedId(null);
-                    setDragOverId(null);
-                  }}
+                  style={
+                    isDragged ? { transform: `translate3d(0, ${dragUi.deltaY}px, 0)` } : undefined
+                  }
                   className={cn(
-                    "rounded-xl border border-border bg-card p-3.5 transition-all",
-                    draggedId === link.id && "opacity-50",
-                    dragOverId === link.id &&
-                      draggedId !== link.id &&
-                      "border-primary ring-2 ring-primary/30",
-                    !link.isActive && "bg-muted/40 opacity-80",
+                    "rounded-xl border border-border bg-card p-3.5",
+                    isDragged
+                      ? "relative z-20 border-primary shadow-lg ring-2 ring-primary/30 select-none"
+                      : "transition-colors",
+                    !link.isActive && !isDragged && "bg-muted/40 opacity-80",
                   )}
                 >
                   {isEditing ? (
@@ -383,12 +519,17 @@ export function LinksTab({ links, savedSocials, onSocialsDraftChange }: LinksTab
                   ) : (
                     <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
                       <div className="flex min-w-0 flex-1 items-start gap-2.5 sm:items-center">
-                        <div
-                          className="mt-0.5 flex shrink-0 cursor-grab items-center text-muted-foreground active:cursor-grabbing sm:mt-0"
+                        <button
+                          type="button"
+                          data-drag-handle={link.id}
+                          aria-label={`Drag to reorder ${link.title}`}
                           title="Drag to reorder"
+                          onPointerDown={(e) => handleDragPointerDown(e, link.id)}
+                          onContextMenu={(e) => e.preventDefault()}
+                          className="-ml-1 flex size-9 shrink-0 cursor-grab touch-none items-center justify-center rounded-lg text-muted-foreground transition-colors select-none [-webkit-touch-callout:none] hover:bg-muted hover:text-foreground active:cursor-grabbing active:bg-muted"
                         >
                           <GripVertical className="size-4" />
-                        </div>
+                        </button>
 
                         <div className="min-w-0 flex-1">
                           <div className="flex items-center gap-2">
