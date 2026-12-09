@@ -43,6 +43,17 @@ function RootComponent() {
     setMobileMenuOpen(false);
   }, [pathname]);
 
+  useEffect(() => {
+    if (!mobileMenuOpen) return;
+    function handleKeyDown(e: KeyboardEvent) {
+      if (e.key === "Escape") {
+        setMobileMenuOpen(false);
+      }
+    }
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [mobileMenuOpen]);
+
   return (
     <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>
       <QueryClientProvider client={queryClient}>
@@ -53,7 +64,7 @@ function RootComponent() {
           </>
         ) : (
           <div className="min-h-screen overflow-x-hidden bg-background text-foreground">
-            <header className="sticky top-0 z-30 border-b border-border bg-background/85 backdrop-blur-md">
+            <header className="sticky top-0 z-40 border-b border-border bg-background/85 backdrop-blur-md">
               <nav className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3.5 text-sm font-medium sm:px-6">
                 <div className="flex items-center gap-6">
                   <Link
@@ -140,7 +151,7 @@ function RootComponent() {
               </nav>
 
               {mobileMenuOpen && (
-                <div className="border-t border-border bg-background px-4 py-3 md:hidden">
+                <div className="absolute inset-x-3 top-[calc(100%+0.5rem)] z-50 rounded-2xl border border-border bg-popover/95 p-3 text-popover-foreground shadow-xl ring-1 ring-foreground/5 backdrop-blur-md md:hidden">
                   <div className="flex flex-col gap-1">
                     <Link
                       to="/$username"
@@ -212,6 +223,13 @@ function RootComponent() {
                 </div>
               )}
             </header>
+            {mobileMenuOpen && (
+              <div
+                className="fixed inset-0 z-30 bg-black/25 backdrop-blur-[1px] md:hidden"
+                aria-hidden="true"
+                onClick={() => setMobileMenuOpen(false)}
+              />
+            )}
             <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
               <Outlet />
             </main>
