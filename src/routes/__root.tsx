@@ -63,7 +63,7 @@ function RootComponent() {
             <Toaster />
           </>
         ) : (
-          <div className="min-h-screen overflow-x-hidden bg-background text-foreground">
+          <div className="flex min-h-screen flex-col overflow-x-hidden bg-background text-foreground">
             <header className="sticky top-0 z-40 border-b border-border bg-background/85 backdrop-blur-md">
               <nav className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3.5 text-sm font-medium sm:px-6">
                 <div className="flex items-center gap-6">
@@ -230,9 +230,71 @@ function RootComponent() {
                 onClick={() => setMobileMenuOpen(false)}
               />
             )}
-            <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
+            <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-6">
               <Outlet />
             </main>
+            <footer className="border-t border-border bg-muted/20">
+              <div className="mx-auto flex max-w-6xl flex-col gap-4 px-4 py-6 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+                <div className="space-y-1">
+                  <Link
+                    to="/"
+                    className="inline-flex items-center gap-2 text-sm font-semibold tracking-tight text-foreground"
+                  >
+                    <span className="inline-flex size-5 items-center justify-center rounded-md bg-primary text-primary-foreground">
+                      <Sparkles className="size-3" />
+                    </span>
+                    <span>Linkgrove</span>
+                  </Link>
+                  <p className="text-xs text-muted-foreground">
+                    © {new Date().getFullYear()} Linkgrove. One clean link for everything you
+                    create.
+                  </p>
+                </div>
+
+                <nav
+                  aria-label="Footer navigation"
+                  className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs font-medium text-muted-foreground"
+                >
+                  <Link to="/" className="transition hover:text-foreground">
+                    Home
+                  </Link>
+                  <Link
+                    to="/$username"
+                    params={{ username: "demo" }}
+                    className="transition hover:text-foreground"
+                  >
+                    Demo
+                  </Link>
+                  {session ? (
+                    <>
+                      <Link to="/dashboard" className="transition hover:text-foreground">
+                        Studio
+                      </Link>
+                      <Link to="/account" className="transition hover:text-foreground">
+                        Account
+                      </Link>
+                    </>
+                  ) : (
+                    <>
+                      <Link to="/sign-in" className="transition hover:text-foreground">
+                        Sign in
+                      </Link>
+                      <Link to="/sign-up" className="transition hover:text-foreground">
+                        Claim handle
+                      </Link>
+                    </>
+                  )}
+                  <a
+                    href="https://github.com/awaiden/linkgrove"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="transition hover:text-foreground"
+                  >
+                    GitHub
+                  </a>
+                </nav>
+              </div>
+            </footer>
             <Toaster />
           </div>
         )}
